@@ -1,0 +1,6 @@
+{
+  "name": "Analyse Multivariée : Régression Logistique Multinomiale",
+  "description": "Présentation universitaire théorique en 8 diapositives sur l'analyse multivariée et la régression logistique multinomiale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
