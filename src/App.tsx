@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileSpreadsheet,
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react';
 import { SLIDES } from './data/slides';
 import { OverviewModal } from './components/OverviewModal';
+import { SheetsModal } from './components/SheetsModal';
 import { Slide01Intro } from './components/slides/Slide01Intro';
 import { Slide02Definition } from './components/slides/Slide02Definition';
 import { Slide03Principle } from './components/slides/Slide03Principle';
@@ -16,12 +24,13 @@ const TOP_SECTION_LINKS = [
   { label: 'Définition', slideIndex: 1 },
   { label: 'Modèle', slideIndex: 3 },
   { label: 'Hypothèses', slideIndex: 5 },
-  { label: 'Synthèse', slideIndex: 7 },
+  { label: 'Conclusion', slideIndex: 7 },
 ];
 
 export default function App() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isOverviewOpen, setIsOverviewOpen] = useState(false);
+  const [isSheetsOpen, setIsSheetsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const totalSlides = SLIDES.length;
@@ -66,12 +75,26 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOverviewOpen) {
-        setIsOverviewOpen(false);
+      if (event.key === 'Escape') {
+        if (isSheetsOpen) {
+          setIsSheetsOpen(false);
+          return;
+        }
+        if (isOverviewOpen) {
+          setIsOverviewOpen(false);
+          return;
+        }
+      }
+      if (isSheetsOpen || isOverviewOpen) {
         return;
       }
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
         return;
       }
       if (event.key === 'ArrowRight' || event.key === 'PageDown') {
@@ -85,7 +108,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev, isOverviewOpen]);
+  }, [handleNext, handlePrev, isOverviewOpen, isSheetsOpen]);
 
   const renderSlide = () => {
     switch (currentIndex) {
@@ -145,7 +168,16 @@ export default function App() {
           })}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsSheetsOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 transition-colors hover:border-teal-500 hover:bg-teal-50/50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+            <span>Google Sheets</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsOverviewOpen(true)}
@@ -242,6 +274,8 @@ export default function App() {
         onSelectSlide={goToSlide}
         onClose={() => setIsOverviewOpen(false)}
       />
+
+      <SheetsModal isOpen={isSheetsOpen} onClose={() => setIsSheetsOpen(false)} />
     </div>
   );
 }
