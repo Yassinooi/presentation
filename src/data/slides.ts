@@ -36,7 +36,7 @@ export const SLIDES: SlideMetadata[] = [
     navLabel: 'Modèle',
     sectionTag: 'Formalisation',
     title: 'Modèle Mathématique',
-    subtitle: 'Formule de base en 2 étapes, exercice et exemple Python simple',
+    subtitle: 'Formule de base en 2 étapes, exercice théorique et exemple Python',
   },
   {
     id: 5,

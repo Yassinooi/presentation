@@ -5,6 +5,7 @@ import {
   computeSimpleExercise,
   computeTransportScores,
   evaluateTransportChoice,
+  predictStudentResult,
   softmax,
   validateDeckStructure,
 } from './presentationMath';
@@ -67,4 +68,19 @@ test('computeSimpleExercise computes exact probabilities summing to 100%', () =>
   const ex0 = computeSimpleExercise(0);
   assert.equal(ex0.winnerLabel, 'Égalité (33 % chacun)');
   assert.ok(Math.abs(ex0.totalExp - 3) < 1e-9);
+});
+
+test('predictStudentResult predicts Passable for [13, 7] and sums to 1', () => {
+  const res = predictStudentResult(13, 7);
+  assert.equal(res.predicted, 'Passable');
+  const sum = res.rows.reduce((acc, r) => acc + r.probability, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-9);
+  const passable = res.rows.find((r) => r.label === 'Passable');
+  assert.ok(passable && passable.probability > 0.8);
+
+  const fail = predictStudentResult(3, 1);
+  assert.equal(fail.predicted, 'Echec');
+
+  const exc = predictStudentResult(22, 10);
+  assert.equal(exc.predicted, 'Excellent');
 });

@@ -168,3 +168,71 @@ export function computeSimpleExercise(x: number): {
     winnerLabel: x === 0 ? 'Égalité (33 % chacun)' : winner.label,
   };
 }
+
+export type StudentOutcome = 'Echec' | 'Excellent' | 'Passable';
+
+export interface StudentPredictionRow {
+  label: StudentOutcome;
+  coefHours: number;
+  coefHomeworks: number;
+  intercept: number;
+  score: number;
+  probability: number;
+  isWinner: boolean;
+}
+
+export const STUDENT_MODEL_SUMMARY = {
+  classes: ['Echec', 'Excellent', 'Passable'] as StudentOutcome[],
+  accuracy: 0.6,
+  confusionMatrix: [
+    [1, 0, 0],
+    [0, 2, 0],
+    [1, 1, 0],
+  ],
+  coefs: [
+    [-0.839, -0.292],
+    [0.788, 0.38],
+    [0.051, -0.088],
+  ],
+  intercepts: [10.349, -12.501, 2.152],
+};
+
+/**
+ * Evaluates the fitted multinomial LogisticRegression model from Slide 4's
+ * Python example: X = [heures_etude, devoirs], classes = ['Echec', 'Excellent', 'Passable'].
+ */
+export function predictStudentResult(
+  hours: number,
+  homeworks: number
+): {
+  hours: number;
+  homeworks: number;
+  predicted: StudentOutcome;
+  rows: StudentPredictionRow[];
+} {
+  const { classes, coefs, intercepts } = STUDENT_MODEL_SUMMARY;
+  const scores = classes.map(
+    (_, idx) => coefs[idx][0] * hours + coefs[idx][1] * homeworks + intercepts[idx]
+  );
+  const probs = softmax(scores);
+  const maxProb = Math.max(...probs);
+  const winnerIdx = probs.indexOf(maxProb);
+
+  const rows: StudentPredictionRow[] = classes.map((label, idx) => ({
+    label,
+    coefHours: coefs[idx][0],
+    coefHomeworks: coefs[idx][1],
+    intercept: intercepts[idx],
+    score: scores[idx],
+    probability: probs[idx],
+    isWinner: idx === winnerIdx,
+  }));
+
+  return {
+    hours,
+    homeworks,
+    predicted: classes[winnerIdx],
+    rows,
+  };
+}
+

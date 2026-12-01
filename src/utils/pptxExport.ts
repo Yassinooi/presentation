@@ -1,5 +1,10 @@
 import PptxGenJS from 'pptxgenjs';
-import { computeSimpleExercise, evaluateTransportChoice } from './presentationMath';
+import {
+  computeSimpleExercise,
+  evaluateTransportChoice,
+  predictStudentResult,
+  STUDENT_MODEL_SUMMARY,
+} from './presentationMath';
 
 const COLORS = {
   white: 'FFFFFF',
@@ -31,17 +36,27 @@ const SLIDE_W = 13.333;
 const MARGIN_X = 0.55;
 const CONTENT_W = SLIDE_W - MARGIN_X * 2;
 
-const PYTHON_SNIPPET = `from sklearn.linear_model import LogisticRegression
+const PYTHON_SNIPPET = `from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
 
-# X : temps gagné (en tranches de 10 min)
-X = [[0], [0], [1], [1], [2], [2]]
-y = ["Bus", "Bus", "Vélo", "Vélo", "Voiture", "Voiture"]
+# 1. Données simples
+X = [[2,1],[3,2],[4,1],[5,3],[6,4],[8,5],[10,5],[12,6],
+     [14,7],[15,8],[16,8],[18,9],[20,9],[22,10],[25,10]]
+y = ['Echec']*5 + ['Passable']*5 + ['Excellent']*5
 
-modele = LogisticRegression()
-modele.fit(X, y)
+# 2. Train / Test et Entraînement
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
+model = LogisticRegression().fit(X_train, y_train)
 
-print("Choix prédit :", modele.predict([[2]])[0])
-print("Probabilités :", modele.predict_proba([[2]]).round(2))`;
+# 3. Coefficients, Intercept et Score
+print("Classes :", model.classes_)
+print("Coefficients :\\n", model.coef_)
+print("Intercept :", model.intercept_)
+print("Score (Accuracy) :", model.score(X_test, y_test))
+
+# 4. Prédiction
+print("Prédiction [13, 7] :", model.predict([[13, 7]])[0])
+print("Probabilités :", model.predict_proba([[13, 7]]))`;
 
 function addSlideHeaderAndFooter(
   slide: PptxGenJS.Slide,
@@ -817,135 +832,214 @@ export function buildPresentationDeck(_options: PptxBuildOptions = {}): PptxGenJ
       4,
       'Formalisation',
       'Modèle Mathématique',
-      'Formule de base en 2 étapes, exercice d’application et exemple Python simple'
+      'Formule de base en 2 étapes, exercice théorique et exemple Python (scikit-learn)'
     );
 
-    // Left Step 1
-    addCard(s4, MARGIN_X, 1.62, 5.05, 2.38, COLORS.slate50, COLORS.slate200);
+    // Left Step 1 (Compact)
+    addCard(s4, MARGIN_X, 1.62, 5.05, 1.74, COLORS.slate50, COLORS.slate200);
     s4.addText('1. Calculer un score simple (comme y = a + b·X)', {
-      x: MARGIN_X + 0.2,
-      y: 1.75,
-      w: 4.65,
-      h: 0.26,
+      x: MARGIN_X + 0.18,
+      y: 1.7,
+      w: 4.69,
+      h: 0.22,
       fontFace: FONT_SANS,
-      fontSize: 11.5,
+      fontSize: 10.5,
       bold: true,
       color: COLORS.teal700,
     });
-    addCard(s4, MARGIN_X + 0.2, 2.1, 4.65, 0.56, COLORS.white, COLORS.slate200);
+    addCard(s4, MARGIN_X + 0.18, 1.96, 4.69, 0.42, COLORS.white, COLORS.slate200);
     s4.addText('ln(P(j) / P(Réf)) = β₀ + β₁ · X', {
-      x: MARGIN_X + 0.3,
-      y: 2.2,
-      w: 4.45,
-      h: 0.36,
+      x: MARGIN_X + 0.25,
+      y: 2.02,
+      w: 4.55,
+      h: 0.3,
       align: 'center',
       fontFace: FONT_MONO,
-      fontSize: 14,
-      bold: true,
-      color: COLORS.navy900,
-    });
-    s4.addText(
-      '• X : la variable mesurée (ex. temps gagné).\n• β : le poids (positif = augmente le score).\n• Réf : choix de base dont le score vaut toujours 0.',
-      {
-        x: MARGIN_X + 0.2,
-        y: 2.78,
-        w: 4.65,
-        h: 1.05,
-        fontFace: FONT_SANS,
-        fontSize: 10.5,
-        color: COLORS.slate600,
-      }
-    );
-
-    // Left Step 2
-    addCard(s4, MARGIN_X, 4.15, 5.05, 2.65, COLORS.white, COLORS.slate200);
-    s4.addText('2. Passer des scores aux % (Softmax)', {
-      x: MARGIN_X + 0.2,
-      y: 4.28,
-      w: 4.65,
-      h: 0.26,
-      fontFace: FONT_SANS,
-      fontSize: 11.5,
-      bold: true,
-      color: COLORS.teal700,
-    });
-    addCard(s4, MARGIN_X + 0.2, 4.62, 4.65, 0.56, COLORS.slate50, COLORS.slate200);
-    s4.addText('P(j) = e^Score(j) / Total des e^Score', {
-      x: MARGIN_X + 0.3,
-      y: 4.72,
-      w: 4.45,
-      h: 0.36,
-      align: 'center',
-      fontFace: FONT_MONO,
-      fontSize: 13,
-      bold: true,
-      color: COLORS.navy900,
-    });
-    s4.addText(
-      "L'exponentielle eˣ rend tous les scores positifs, puis on divise chaque valeur par la somme totale pour obtenir des pourcentages totalisant 100 %.",
-      {
-        x: MARGIN_X + 0.2,
-        y: 5.3,
-        w: 4.65,
-        h: 0.72,
-        fontFace: FONT_SANS,
-        fontSize: 10.5,
-        color: COLORS.slate600,
-      }
-    );
-    addCard(s4, MARGIN_X + 0.2, 6.12, 4.65, 0.52, COLORS.teal50, COLORS.teal200);
-    s4.addText('Règle simple : plus le score est grand, plus la probabilité en % est élevée.', {
-      x: MARGIN_X + 0.32,
-      y: 6.22,
-      w: 4.4,
-      h: 0.34,
-      fontFace: FONT_SANS,
-      fontSize: 10,
-      bold: true,
-      color: COLORS.teal800,
-    });
-
-    // Right Top: Exercice d'application (X = 2)
-    const ex = computeSimpleExercise(2);
-    addCard(s4, 5.82, 1.62, 6.96, 2.75, COLORS.white, COLORS.slate200);
-    s4.addText("Exercice d'application (pour X = 2)", {
-      x: 6.02,
-      y: 1.74,
-      w: 4.5,
-      h: 0.28,
-      fontFace: FONT_SANS,
       fontSize: 12.5,
       bold: true,
       color: COLORS.navy900,
     });
-    s4.addText(`Total = ${ex.totalExp.toFixed(2)}  →  Prédit : ${ex.winnerLabel}`, {
-      x: 9.2,
-      y: 1.76,
-      w: 3.38,
-      h: 0.26,
+    s4.addText(
+      '• X : variable mesurée   • β : poids (positif = augmente le score)\n• Réf : choix de base dont le score vaut toujours 0',
+      {
+        x: MARGIN_X + 0.18,
+        y: 2.46,
+        w: 4.69,
+        h: 0.8,
+        fontFace: FONT_SANS,
+        fontSize: 9.5,
+        color: COLORS.slate600,
+      }
+    );
+
+    // Left Step 2 (Compact)
+    addCard(s4, MARGIN_X, 3.46, 5.05, 1.52, COLORS.white, COLORS.slate200);
+    s4.addText('2. Passer des scores aux % (Softmax)', {
+      x: MARGIN_X + 0.18,
+      y: 3.54,
+      w: 4.69,
+      h: 0.22,
+      fontFace: FONT_SANS,
+      fontSize: 10.5,
+      bold: true,
+      color: COLORS.teal700,
+    });
+    addCard(s4, MARGIN_X + 0.18, 3.8, 4.69, 0.4, COLORS.slate50, COLORS.slate200);
+    s4.addText('P(j) = e^Score(j) / Total des e^Score', {
+      x: MARGIN_X + 0.25,
+      y: 3.85,
+      w: 4.55,
+      h: 0.3,
+      align: 'center',
+      fontFace: FONT_MONO,
+      fontSize: 12,
+      bold: true,
+      color: COLORS.navy900,
+    });
+    s4.addText(
+      "L'exponentielle eˣ rend tous les scores positifs, puis la division par le total donne des pourcentages totalisant 100 %.",
+      {
+        x: MARGIN_X + 0.18,
+        y: 4.28,
+        w: 4.69,
+        h: 0.62,
+        fontFace: FONT_SANS,
+        fontSize: 9.5,
+        color: COLORS.slate600,
+      }
+    );
+
+    // Left Bottom: Exercice théorique (Bus / Vélo / Voiture, X = 2)
+    const exo = computeSimpleExercise(2);
+    addCard(s4, MARGIN_X, 5.08, 5.05, 1.72, COLORS.white, COLORS.teal200);
+    s4.addText('Exercice théorique (X = 2)', {
+      x: MARGIN_X + 0.18,
+      y: 5.16,
+      w: 2.5,
+      h: 0.22,
+      fontFace: FONT_SANS,
+      fontSize: 10.5,
+      bold: true,
+      color: COLORS.navy900,
+    });
+    s4.addText(`Prédiction : ${exo.winnerLabel}`, {
+      x: MARGIN_X + 2.65,
+      y: 5.16,
+      w: 2.22,
+      h: 0.22,
+      align: 'right',
+      fontFace: FONT_MONO,
+      fontSize: 9.5,
+      bold: true,
+      color: COLORS.teal700,
+    });
+
+    const exoRows: PptxGenJS.TableRow[] = [
+      [
+        { text: 'Choix', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'Score', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'e^Score', options: { bold: true, align: 'right', fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'P(j)', options: { bold: true, align: 'right', fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+      ],
+      ...exo.rows.map((r): PptxGenJS.TableRow => {
+        const bg = r.isWinner ? COLORS.teal50 : COLORS.white;
+        return [
+          { text: r.label, options: { bold: true, fill: { color: bg }, color: COLORS.navy900 } },
+          { text: `${r.formulaText} = ${r.score.toFixed(1)}`, options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate700 } },
+          { text: r.expScore.toFixed(2), options: { fontFace: FONT_MONO, align: 'right', fill: { color: bg }, color: COLORS.slate700 } },
+          { text: `${(r.probability * 100).toFixed(1)} %`, options: { fontFace: FONT_MONO, bold: true, align: 'right', fill: { color: bg }, color: r.isWinner ? COLORS.teal700 : COLORS.navy900 } },
+        ];
+      }),
+    ];
+
+    s4.addTable(exoRows, {
+      x: MARGIN_X + 0.18,
+      y: 5.44,
+      w: 4.69,
+      colW: [1.15, 1.38, 1.0, 1.16],
+      border: { type: 'solid', pt: 0.75, color: COLORS.slate200 },
+      fontFace: FONT_SANS,
+      fontSize: 8.5,
+      rowH: 0.29,
+      valign: 'middle',
+    });
+
+    // Right Top: Exemple d'application Python (scikit-learn)
+    addCard(s4, 5.82, 1.62, 6.96, 2.98, COLORS.slate50, COLORS.slate200);
+    s4.addText("Exemple d'application en Python (scikit-learn)", {
+      x: 6.02,
+      y: 1.71,
+      w: 4.5,
+      h: 0.24,
+      fontFace: FONT_SANS,
+      fontSize: 12,
+      bold: true,
+      color: COLORS.navy900,
+    });
+    s4.addText('Prédiction [13, 7] : Passable', {
+      x: 10.0,
+      y: 1.72,
+      w: 2.58,
+      h: 0.24,
       align: 'right',
       fontFace: FONT_MONO,
       fontSize: 10,
       bold: true,
       color: COLORS.teal700,
     });
+    s4.addText(PYTHON_SNIPPET, {
+      x: 6.02,
+      y: 1.98,
+      w: 6.56,
+      h: 2.54,
+      fontFace: FONT_MONO,
+      fontSize: 7.4,
+      color: COLORS.navy900,
+      valign: 'top',
+    });
+
+    // Right Bottom: Prédiction sur nouvel étudiant [13, 7]
+    const studentPred = predictStudentResult(13, 7);
+    addCard(s4, 5.82, 4.72, 6.96, 2.08, COLORS.white, COLORS.slate200);
+    s4.addText("Résultats & Prédiction sur [13h d'étude, 7 devoirs]", {
+      x: 6.02,
+      y: 4.82,
+      w: 4.2,
+      h: 0.24,
+      fontFace: FONT_SANS,
+      fontSize: 11.5,
+      bold: true,
+      color: COLORS.navy900,
+    });
+    s4.addText(
+      `Score : ${(STUDENT_MODEL_SUMMARY.accuracy * 100).toFixed(0)} %  ·  Prédiction : ${studentPred.predicted}`,
+      {
+        x: 9.7,
+        y: 4.83,
+        w: 2.88,
+        h: 0.24,
+        align: 'right',
+        fontFace: FONT_MONO,
+        fontSize: 10,
+        bold: true,
+        color: COLORS.teal700,
+      }
+    );
 
     const tableRows: PptxGenJS.TableRow[] = [
       [
-        { text: 'Choix', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
-        { text: 'Score', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
-        { text: 'e^Score', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
-        { text: 'Division', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
-        { text: 'Probabilité', options: { bold: true, align: 'right', fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'Classe', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'coef_ [h, dev]', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'intercept_', options: { bold: true, fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
+        { text: 'Probabilité [13, 7]', options: { bold: true, align: 'right', fill: { color: COLORS.slate50 }, color: COLORS.slate700 } },
       ],
-      ...ex.rows.map((r): PptxGenJS.TableRow => {
+      ...studentPred.rows.map((r): PptxGenJS.TableRow => {
         const bg = r.isWinner ? COLORS.teal50 : COLORS.white;
-        const pct = `${Math.round(r.probability * 100)} %`;
+        const pct = `${(r.probability * 100).toFixed(1)} %`;
         return [
           { text: r.label, options: { bold: true, fill: { color: bg }, color: COLORS.navy900 } },
-          { text: `${r.formulaText} = ${r.score.toFixed(1)}`, options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate700 } },
-          { text: r.expScore.toFixed(2), options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate700 } },
-          { text: `${r.expScore.toFixed(2)} / ${ex.totalExp.toFixed(2)}`, options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate600 } },
+          { text: `[${r.coefHours.toFixed(3)}, ${r.coefHomeworks.toFixed(3)}]`, options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate700 } },
+          { text: r.intercept.toFixed(3), options: { fontFace: FONT_MONO, fill: { color: bg }, color: COLORS.slate700 } },
           { text: pct, options: { fontFace: FONT_MONO, bold: true, align: 'right', fill: { color: bg }, color: r.isWinner ? COLORS.teal700 : COLORS.navy900 } },
         ];
       }),
@@ -953,48 +1047,14 @@ export function buildPresentationDeck(_options: PptxBuildOptions = {}): PptxGenJ
 
     s4.addTable(tableRows, {
       x: 6.02,
-      y: 2.15,
+      y: 5.14,
       w: 6.56,
-      colW: [1.3, 1.5, 0.96, 1.6, 1.2],
+      colW: [1.4, 2.06, 1.35, 1.75],
       border: { type: 'solid', pt: 0.75, color: COLORS.slate200 },
       fontFace: FONT_SANS,
-      fontSize: 10,
-      rowH: 0.44,
-      valign: 'middle',
-    });
-
-    // Right Bottom: Simple Python Example
-    addCard(s4, 5.82, 4.5, 6.96, 2.3, COLORS.slate50, COLORS.slate200);
-    s4.addText('Exemple simple en Python (scikit-learn)', {
-      x: 6.02,
-      y: 4.6,
-      w: 4.5,
-      h: 0.25,
-      fontFace: FONT_SANS,
-      fontSize: 11.5,
-      bold: true,
-      color: COLORS.navy900,
-    });
-    s4.addText('Sortie : Voiture  ·  [[0.09, 0.61, 0.30]]', {
-      x: 9.2,
-      y: 4.61,
-      w: 3.38,
-      h: 0.24,
-      align: 'right',
-      fontFace: FONT_MONO,
       fontSize: 9.5,
-      bold: true,
-      color: COLORS.teal700,
-    });
-    s4.addText(PYTHON_SNIPPET, {
-      x: 6.02,
-      y: 4.9,
-      w: 6.56,
-      h: 1.8,
-      fontFace: FONT_MONO,
-      fontSize: 9,
-      color: COLORS.navy900,
-      valign: 'top',
+      rowH: 0.36,
+      valign: 'middle',
     });
   }
 
